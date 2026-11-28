@@ -22,10 +22,10 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: macos-13          # Intel runner，产物 x86_64，可跑在 10.13
+            runner: macos-15-intel    # Intel runner，产物 x86_64，可跑在 10.13
             rust_target: x86_64-apple-darwin
           - arch: arm64
-            runner: macos-14          # Apple Silicon runner
+            runner: macos-15          # Apple Silicon runner
             rust_target: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:
