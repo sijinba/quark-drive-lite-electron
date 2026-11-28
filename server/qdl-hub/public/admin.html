@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夸克网盘极简版 · 服务管理控制台</title>
+<style>
+:root {
+  --bg: #0f1218;
+  --panel: #171c25;
+  --panel-2: #1f2633;
+  --border: #2a3344;
+  --text: #eef2f8;
+  --muted: #93a0b5;
+  --accent: #3b82f6;
+  --accent-h: #2563eb;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --err: #ef4444;
+  --r: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+.hidden { display: none !important; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-dot { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #0ea5e9, #3b82f6, #6366f1); display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px; }
+.brand h1 { margin: 0; font-size: 17px; font-weight: 650; }
+.brand small { display: block; color: var(--muted); font-size: 12px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab, .btn { appearance: none; border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 9px; padding: 7px 14px; cursor: pointer; font-size: 13px; font-weight: 500; transition: .15s; }
+.tab:hover, .btn:hover { background: var(--panel-2); border-color: #3a465c; }
+.tab.on, .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-h); }
+.btn-danger { border-color: rgba(239,68,68,.4); color: #fca5a5; }
+.btn-danger:hover { background: rgba(239,68,68,.15); }
+.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; }
+.kpi-label { color: var(--muted); font-size: 12px; }
+.kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding-top: 12px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.bar-fill { width: 100%; max-width: 28px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #60a5fa, #2563eb); min-height: 4px; }
+.bar-day { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.bar-num { font-size: 10px; color: var(--text); font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 11.5px; }
+.mono { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--panel-2); color: var(--muted); }
+.badge-open { background: rgba(245,158,11,.16); color: #fbbf24; }
+.badge-progress { background: rgba(59,130,246,.18); color: #60a5fa; }
+.badge-resolved { background: rgba(34,197,94,.16); color: #4ade80; }
+.badge-err { background: rgba(239,68,68,.16); color: #f87171; }
+.badge-sec { background: rgba(59,130,246,.16); color: #60a5fa; }
+.badge-followup { background: rgba(236,72,153,.18); color: #f472b6; }
+.fb-thread { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fb-bubble { border-radius: 9px; padding: 9px 12px; font-size: 13px; border: 1px solid var(--border); }
+.fb-bubble-user { background: rgba(255,255,255,.03); }
+.fb-bubble-admin { background: rgba(59,130,246,.11); border-color: rgba(59,130,246,.32); }
+.fb-bubble-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.fb-bubble-body { white-space: pre-wrap; word-break: break-word; }
+.fb-reply-form { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06); display: flex; flex-direction: column; gap: 8px; }
+.fb-reply-form textarea { min-height: 62px; }
+.fb-reply-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.login-box { max-width: 390px; margin: 12vh auto; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+input[type="text"], input[type="password"], textarea, select {
+  width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 11px; font-family: inherit; font-size: 13px;
+}
+textarea { min-height: 96px; resize: vertical; }
+.row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.msg-err { color: #fca5a5; font-size: 12.5px; margin-top: 8px; }
+.msg-ok { color: #86efac; font-size: 12.5px; margin-top: 8px; }
+.fb-card { border: 1px solid var(--border); background: rgba(255,255,255,.015); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+.fb-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.fb-msg { white-space: pre-wrap; margin: 8px 0; color: var(--text); }
+pre.log-box { background: #0b0e13; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: var(--mono); font-size: 11.5px; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.empty { color: var(--muted); text-align: center; padding: 24px 0; font-size: 13px; }
+.kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 12.5px; gap: 12px; }
+.filter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-bar select { width: auto; padding: 5px 10px; font-size: 12.5px; }
+.filter-bar label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.svg-chart { width: 100%; height: 180px; display: block; }
+.chart-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--muted); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.dot-dl { width: 9px; height: 9px; border-radius: 50%; background: #60a5fa; display: inline-block; }
+.dot-ul { width: 9px; height: 9px; border-radius: 50%; background: #34d399; display: inline-block; }
+.log-viewer { margin-top: 8px; background: #0b0e13; border: 1px solid var(--border); border-radius: 9px; padding: 10px; }
+.log-toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.log-toolbar input { width: 180px; padding: 4px 8px; font-size: 12px; }
+.chip-btn { appearance: none; border: 1px solid var(--border); background: var(--panel); color: var(--muted); border-radius: 99px; padding: 3px 10px; font-size: 11.5px; cursor: pointer; }
+.chip-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.log-list { max-height: 300px; overflow: auto; display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 11.5px; }
+.log-row { padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.02); border-left: 3px solid var(--border); word-break: break-word; }
+.log-row-error { border-left-color: var(--err); background: rgba(239,68,68,.07); }
+.log-row-warn { border-left-color: var(--warn); background: rgba(245,158,11,.06); }
+.log-row-info { border-left-color: var(--accent); }
+.log-row-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 2px; color: var(--muted); font-size: 11px; }
+.log-row-msg { color: var(--text); white-space: pre-wrap; }
+.log-row-meta { color: #93c5fd; font-size: 11px; margin-top: 2px; }
+.app-err-banner { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #fca5a5; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div id="login-view" class="login-box hidden">
+  <div class="brand" style="margin-bottom:18px">
+    <div class="brand-dot">Q</div>
+    <div>
+      <h1>QDL 服务管理控制台</h1>
+      <small id="login-sub">夸克网盘极简版 · 更新 / 遥测 / 反馈</small>
+    </div>
+  </div>
+  <form id="login-form">
+    <div class="field">
+      <label for="f-user">管理员账号</label>
+      <input id="f-user" type="text" value="admin" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="f-pass">管理员密码</label>
+      <input id="f-pass" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn btn-primary" type="submit" style="width:100%">登录控制台</button>
+    <div id="login-err" class="msg-err hidden"></div>
+  </form>
+</div>
+
+<div id="app-view" class="wrap hidden">
+  <header>
+    <div class="brand">
+      <div class="brand-dot">Q</div>
+      <div>
+        <h1>夸克网盘极简版 · 服务管理控制台</h1>
+        <small id="hdr-meta">加载中…</small>
+      </div>
+    </div>
+    <div class="row-flex">
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-tab="stats">数据统计</button>
+        <button class="tab" data-tab="transfer">传输引擎分析</button>
+        <button class="tab" data-tab="feedback">用户反馈</button>
+        <button class="tab" data-tab="releases">版本与直链</button>
+      </div>
+      <button class="btn btn-sm" id="btn-refresh">刷新</button>
+      <button class="btn btn-sm btn-danger" id="btn-logout">退出</button>
+    </div>
+  </header>
+
+  <div id="app-err" class="app-err-banner hidden"></div>
+
+  <section id="pane-stats">
+    <div class="grid-kpi" id="kpi-grid"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>近 14 天匿名活跃趋势 <span class="badge badge-sec">日轮换哈希 · 零 IP 存储</span></h2>
+        <div id="daily-chart" class="bars"></div>
+      </div>
+      <div class="card">
+        <h2>版本与系统分布（近 30 天）</h2>
+        <div id="dist-box"></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>高频错误码（近 30 天）</h2>
+        <div id="errors-box"></div>
+      </div>
+      <div class="card">
+        <h2>最近脱敏遥测事件</h2>
+        <div style="overflow:auto;max-height:320px" id="recent-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pane-transfer" class="hidden">
+    <div class="card">
+      <h2>
+        自研传输引擎性能分析
+        <span class="badge badge-sec">零 PII · 仅采集速率/分片/并发/策略/错误码</span>
+      </h2>
+      <div class="filter-bar">
+        <select id="ts-days">
+          <option value="7">近 7 天</option>
+          <option value="14">近 14 天</option>
+          <option value="30">近 30 天</option>
+          <option value="90">近 90 天</option>
+        </select>
+        <select id="ts-ver">
+          <option value="">全部版本</option>
+        </select>
+        <select id="ts-os">
+          <option value="">全部系统</option>
+        </select>
+        <label class="chk">
+          <input type="checkbox" id="ts-no-throttle" checked>
+          排除限速任务（统计真实网络吞吐）
+        </label>
+      </div>
+      <div class="grid-kpi" id="ts-kpi-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        每日加权平均传输速率趋势
+        <span class="chart-legend">
+          <span><i class="dot-dl"></i>下载均速</span>
+          <span><i class="dot-ul"></i>上传均速（不含秒传）</span>
+        </span>
+      </h2>
+      <div id="ts-trend-chart"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>按文件大小分桶表现</h2>
+        <div style="overflow:auto" id="ts-bucket-box"></div>
+      </div>
+      <div class="card">
+        <h2>按传输策略表现</h2>
+        <div style="overflow:auto" id="ts-strategy-box"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>按并发数 / 分片大小表现</h2>
+        <div style="overflow:auto" id="ts-parallel-box"></div>
+      </div>
+      <div class="card">
+        <h2>按操作系统 / 架构表现</h2>
+        <div style="overflow:auto" id="ts-os-box"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>传输高频错误与失败阶段</h2>
+        <div style="overflow:auto" id="ts-errors-box"></div>
+      </div>
+      <div class="card">
+        <h2>最近 50 条传输样本（零文件名/零路径）</h2>
+        <div style="overflow:auto;max-height:360px" id="ts-recent-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pane-feedback" class="hidden">
+    <div class="card">
+      <h2>
+        用户反馈收件箱
+        <span class="row-flex">
+          <select id="fb-filter" style="width:auto">
+            <option value="">全部状态</option>
+            <option value="open">待处理</option>
+            <option value="in_progress">处理中</option>
+            <option value="resolved">已解决</option>
+            <option value="archived">已归档</option>
+          </select>
+        </span>
+      </h2>
+      <div id="fb-list"></div>
+    </div>
+  </section>
+
+  <section id="pane-releases" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h2>发布 / 更新版本与公告 <span class="badge badge-sec">Ed25519 自动签名</span></h2>
+        <form id="rel-form">
+          <div class="row-flex">
+            <div class="field" style="flex:1">
+              <label>版本号</label>
+              <input id="rel-ver" type="text" placeholder="1.0.0" required>
+            </div>
+            <div class="field" style="width:120px">
+              <label>渠道</label>
+              <select id="rel-chan">
+                <option value="beta">beta</option>
+                <option value="stable">stable</option>
+                <option value="alpha">alpha</option>
+              </select>
+            </div>
+            <div class="field" style="width:140px">
+              <label>发布日期</label>
+              <input id="rel-date" type="text" placeholder="2026-11-22">
+            </div>
+          </div>
+          <div class="field">
+            <label>更新日志（客户端直接展示）</label>
+            <textarea id="rel-changelog" placeholder="• 新增功能...&#10;• 修复问题..."></textarea>
+          </div>
+          <div class="field">
+            <label>置顶公告 / 通知（可选，留空不展示横幅）</label>
+            <input id="rel-notice" type="text" placeholder="例如：已发布新版性能优化安装包，可直链更新">
+          </div>
+          <button class="btn btn-primary" type="submit">保存并设为最新版本</button>
+          <div id="rel-msg" class="hidden"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>上传直链安装包（自动算 SHA-256 并绑定最新版本）</h2>
+        <form id="up-form">
+          <div class="field">
+            <label>平台资产键</label>
+            <select id="up-key">
+              <option value="macos-arm64">macos-arm64 (macOS Apple Silicon)</option>
+              <option value="macos-x64">macos-x64 (macOS Intel)</option>
+              <option value="windows-x64-setup">windows-x64-setup (Windows NSIS 安装包)</option>
+              <option value="windows-x64-portable">windows-x64-portable (Windows 便携版 ZIP)</option>
+              <option value="linux-x64-deb">linux-x64-deb (Linux Debian/Ubuntu .deb)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>目标版本号（留空默认绑定当前最新版本）</label>
+            <input id="up-ver" type="text" placeholder="留空 = 当前最新版本">
+          </div>
+          <div class="field">
+            <label>选择安装包文件（ASCII 文件名，最大 256 MiB）</label>
+            <input id="up-file" type="file" required>
+          </div>
+          <button class="btn btn-primary" type="submit" id="up-btn">上传并签名绑定</button>
+          <div id="up-msg" class="hidden"></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>历史版本清单</h2>
+      <div id="rel-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>直链存储文件（/downloads/）</h2>
+      <div id="file-list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+  }
+  if (children) {
+    for (const c of (Array.isArray(children) ? children : [children])) {
+      if (c == null) continue;
+      node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+  }
+  return node;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function fmtBytes(b) {
+  const n = Number(b) || 0;
+  if (n <= 0) return '—';
+  const u = ['B', 'KB', 'MB', 'GB'];
+  let i = 0, v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return v.toFixed(v >= 100 ? 0 : 1) + ' ' + u[i];
+}
+function fmtSpeed(bps) {
+  const n = Number(bps) || 0;
+  if (n <= 0) return '—';
+  return fmtBytes(n) + '/s';
+}
+function fmtTime(ms) {
+  if (!ms) return '—';
+  const d = new Date(Number(ms));
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function fmtDuration(ms) {
+  const n = Number(ms) || 0;
+  if (n <= 0) return '—';
+  if (n < 1000) return Math.round(n) + ' ms';
+  const s = n / 1000;
+  if (s < 60) return s.toFixed(s >= 10 ? 1 : 2) + ' s';
+  const m = Math.floor(s / 60);
+  const rem = Math.round(s % 60);
+  return `${m}m ${rem}s`;
+}
+function showAppError(msg) {
+  const b = $('app-err');
+  if (!msg) { b.textContent = ''; b.classList.add('hidden'); return; }
+  b.textContent = '加载失败：' + msg;
+  b.classList.remove('hidden');
+}
+
+async function api(url, opts = {}) {
+  const headers = Object.assign({ 'X-QDL-Admin': '1' }, opts.headers || {});
+  if (opts.json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.json);
+    delete opts.json;
+  }
+  const r = await fetch(url, Object.assign({}, opts, { headers, credentials: 'same-origin' }));
+  const data = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+  if (!r.ok || !data.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+let activeTab = 'stats';
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('#tabs .tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  ['stats', 'transfer', 'feedback', 'releases'].forEach((t) => $('pane-' + t).classList.toggle('hidden', t !== tab));
+  refreshCurrent();
+}
+
+async function refreshCurrent() {
+  showAppError('');
+  try {
+    if (activeTab === 'stats') await loadStats();
+    else if (activeTab === 'transfer') await loadTransferStats();
+    else if (activeTab === 'feedback') await loadFeedback();
+    else if (activeTab === 'releases') await loadReleases();
+  } catch (err) {
+    showAppError(err?.message || String(err));
+  }
+}
+
+async function loadStats() {
+  const d = await api('/api/admin/stats');
+  const t = d.totals || {};
+  const fb = d.feedbackSummary || {};
+
+  const kpis = [
+    ['今日匿名活跃', String(t.dauToday || 0), '近 7 天: ' + (t.active7d || 0)],
+    ['累计遥测事件', String(t.totalEvents || 0), '7d 样本: ' + (t.sampleCount7d || 0) + ' · 错误: ' + (t.errorEvents7d || 0)],
+    ['平均下载速度 (7d)', fmtSpeed(t.avgDlBps7d), '峰值: ' + fmtSpeed(t.peakDlBps7d) + (t.dlSamples7d ? ` (${t.dlSamples7d} 次)` : '')],
+    ['平均上传速度 (7d)', fmtSpeed(t.avgUlBps7d), '峰值: ' + fmtSpeed(t.peakUlBps7d) + ' · 内存: ' + (t.avgMemMb7d ? Math.round(t.avgMemMb7d) + ' MB' : '—')],
+    ['待处理反馈', String((fb.openCount || 0) + (fb.inProgressCount || 0)), '待处理 ' + (fb.openCount || 0) + ' · 处理中 ' + (fb.inProgressCount || 0) + ' · 已解决 ' + (fb.resolvedCount || 0)],
+  ];
+  const grid = $('kpi-grid'); clear(grid);
+  for (const [label, val, sub] of kpis) {
+    grid.appendChild(el('div', { class: 'kpi' }, [
+      el('div', { class: 'kpi-label', text: label }),
+      el('div', { class: 'kpi-val', text: val }),
+      el('div', { class: 'kpi-sub', text: sub }),
+    ]));
+  }
+
+  const chart = $('daily-chart'); clear(chart);
+  const series = d.dailySeries || [];
+  if (!series.length) {
+    chart.appendChild(el('div', { class: 'empty', text: '暂无活跃数据（待用户开启可选服务后上报）' }));
+  } else {
+    const maxV = Math.max(1, ...series.map((s) => Number(s.activeClients) || 0));
+    for (const s of series) {
+      const h = Math.max(6, Math.round(((Number(s.activeClients) || 0) / maxV) * 84));
+      const fill = el('div', { class: 'bar-fill', title: `${s.day}: ${s.activeClients} 活跃 / ${s.events} 事件` });
+      fill.style.height = h + 'px';
+      chart.appendChild(el('div', { class: 'bar-col' }, [
+        el('div', { class: 'bar-num', text: String(s.activeClients || 0) }),
+        fill,
+        el('div', { class: 'bar-day', text: String(s.day || '').slice(5) }),
+      ]));
+    }
+  }
+
+  const dist = $('dist-box'); clear(dist);
+  const addDist = (title, rows) => {
+    dist.appendChild(el('div', { style: 'font-size:12px;color:var(--muted);margin:6px 0 4px', text: title }));
+    if (!rows || !rows.length) {
+      dist.appendChild(el('div', { class: 'kv', text: '暂无数据' }));
+      return;
+    }
+    for (const r of rows) {
+      dist.appendChild(el('div', { class: 'kv' }, [
+        el('span', { class: 'mono', text: r.label }),
+        el('span', { text: `${r.clients} 活跃 · ${r.events} 条` }),
+      ]));
+    }
+  };
+  addDist('客户端版本', d.byVersion);
+  addDist('操作系统 / 架构', d.byOs);
+
+  const errBox = $('errors-box'); clear(errBox);
+  if (!d.topErrors || !d.topErrors.length) {
+    errBox.appendChild(el('div', { class: 'empty', text: '近 30 天无错误事件上报' }));
+  } else {
+    const tbl = el('table');
+    tbl.appendChild(el('thead', null, el('tr', null, [
+      el('th', { text: '错误码' }), el('th', { text: '次数' }), el('th', { text: '脱敏摘要' })
+    ])));
+    const tb = el('tbody');
+    for (const e of d.topErrors) {
+      tb.appendChild(el('tr', null, [
+        el('td', null, el('span', { class: 'badge badge-err mono', text: e.code })),
+        el('td', { text: String(e.hits) }),
+        el('td', { text: e.sample || '—' }),
+      ]));
+    }
+    tbl.appendChild(tb);
+    errBox.appendChild(tbl);
+  }
+
+  const rec = $('recent-box'); clear(rec);
+  if (!d.recentEvents || !d.recentEvents.length) {
+    rec.appendChild(el('div', { class: 'empty', text: '暂无遥测事件' }));
+  } else {
+    const tbl = el('table');
+    tbl.appendChild(el('thead', null, el('tr', null, [
+      el('th', { text: '时间' }), el('th', { text: '版本 / 平台' }), el('th', { text: '类型' }), el('th', { text: '速率 / 内存' })
+    ])));
+    const tb = el('tbody');
+    for (const ev of d.recentEvents) {
+      const perf = [
+        ev.avg_dl_bps ? '↓' + fmtSpeed(ev.avg_dl_bps) : '',
+        ev.avg_ul_bps ? '↑' + fmtSpeed(ev.avg_ul_bps) : '',
+        ev.mem_mb ? ev.mem_mb + 'MB' : '',
+        ev.error_code ? 'ERR:' + ev.error_code : ''
+      ].filter(Boolean).join(' · ') || '—';
+      tb.appendChild(el('tr', null, [
+        el('td', { text: fmtTime(ev.received_at) }),
+        el('td', { class: 'mono', text: `${ev.app_version} (${ev.os}/${ev.arch})` }),
+        el('td', { text: ev.event_type }),
+        el('td', { text: perf }),
+      ]));
+    }
+    tbl.appendChild(tb);
+    rec.appendChild(tbl);
+  }
+}
+
+function syncSelectOptions(sel, values, defaultLabel) {
+  const prev = sel.value;
+  clear(sel);
+  sel.appendChild(el('option', { value: '', text: defaultLabel }));
+  for (const v of (values || [])) {
+    if (!v) continue;
+    sel.appendChild(el('option', { value: v, text: v }));
+  }
+  if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+}
+
+function svgEl(tag, attrs, children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+  }
+  if (children) {
+    for (const c of (Array.isArray(children) ? children : [children])) {
+      if (c != null) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+  }
+  return node;
+}
+
+function renderSpeedTrendChart(container, rows) {
+  clear(container);
+  if (!rows || !rows.length) {
+    container.appendChild(el('div', { class: 'empty', text: '暂无传输样本趋势数据（需客户端升级至 v1.0.2+ 并开启可选服务）' }));
+    return;
+  }
+  const W = 760, H = 180, padL = 62, padR = 16, padT = 16, padB = 28;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxBps = Math.max(1024 * 1024, ...rows.map((r) => Math.max(Number(r.avgDlBps) || 0, Number(r.avgUlBps) || 0)));
+  const xAt = (i) => rows.length === 1 ? padL + plotW / 2 : padL + (i / (rows.length - 1)) * plotW;
+  const yAt = (bps) => padT + plotH - (Math.max(0, Number(bps) || 0) / maxBps) * plotH;
+
+  const svg = svgEl('svg', { class: 'svg-chart', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
+  for (let g = 0; g <= 3; g++) {
+    const val = (maxBps * (3 - g)) / 3;
+    const y = padT + (plotH * g) / 3;
+    svg.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: y, y2: y, stroke: '#2a3344', 'stroke-width': 1, 'stroke-dasharray': g === 3 ? '' : '3 3' }));
+    svg.appendChild(svgEl('text', { x: padL - 6, y: y + 4, 'text-anchor': 'end', fill: '#93a0b5', 'font-size': 10 }, fmtSpeed(val)));
+  }
+
+  const buildPath = (key) => rows.map((r, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(r[key]).toFixed(1)}`).join(' ');
+  svg.appendChild(svgEl('path', { d: buildPath('avgDlBps'), fill: 'none', stroke: '#60a5fa', 'stroke-width': 2.2 }));
+  svg.appendChild(svgEl('path', { d: buildPath('avgUlBps'), fill: 'none', stroke: '#34d399', 'stroke-width': 2.2 }));
+
+  const stepLabel = Math.max(1, Math.ceil(rows.length / 8));
+  rows.forEach((r, i) => {
+    const cx = xAt(i);
+    const dlTip = `${r.day} 下载: ${fmtSpeed(r.avgDlBps)} (${r.dlCount} 次)`;
+    const ulTip = `${r.day} 上传: ${fmtSpeed(r.avgUlBps)} (${r.ulCount} 次)`;
+    svg.appendChild(svgEl('circle', { cx, cy: yAt(r.avgDlBps), r: 3.5, fill: '#60a5fa' }, svgEl('title', null, dlTip)));
+    svg.appendChild(svgEl('circle', { cx, cy: yAt(r.avgUlBps), r: 3.5, fill: '#34d399' }, svgEl('title', null, ulTip)));
+    if (i % stepLabel === 0 || i === rows.length - 1) {
+      svg.appendChild(svgEl('text', { x: cx, y: H - 8, 'text-anchor': 'middle', fill: '#93a0b5', 'font-size': 10 }, String(r.day || '').slice(5)));
+    }
+  });
+  container.appendChild(svg);
+}
+
+function renderSimpleTable(container, emptyText, headers, rows) {
+  clear(container);
+  if (!rows || !rows.length) {
+    container.appendChild(el('div', { class: 'empty', text: emptyText }));
+    return;
+  }
+  const tbl = el('table');
+  tbl.appendChild(el('thead', null, el('tr', null, headers.map((h) => el('th', { text: h })))));
+  const tb = el('tbody');
+  for (const cells of rows) {
+    tb.appendChild(el('tr', null, cells.map((c) => (c instanceof Node ? el('td', null, c) : el('td', { text: String(c ?? '—') })))));
+  }
+  tbl.appendChild(tb);
+  container.appendChild(tbl);
+}
+
+async function loadTransferStats() {
+  const qs = new URLSearchParams({
+    days: $('ts-days').value || '7',
+    excludeThrottled: $('ts-no-throttle').checked ? '1' : '0',
+  });
+  if ($('ts-ver').value) qs.set('version', $('ts-ver').value);
+  if ($('ts-os').value) qs.set('os', $('ts-os').value);
+
+  const d = await api('/api/admin/transfer-stats?' + qs.toString());
+  const s = d.summary || {};
+  syncSelectOptions($('ts-ver'), d.filterOptions?.versions, '全部版本');
+  syncSelectOptions($('ts-os'), d.filterOptions?.oses, '全部系统');
+
+  const kpis = [
+    ['下载加权均速', fmtSpeed(s.dlWeightedAvgBps), `P50: ${fmtSpeed(s.dlP50Bps)} · P90: ${fmtSpeed(s.dlP90Bps)} · 峰值: ${fmtSpeed(s.dlPeakBps)}`],
+    ['上传加权均速', fmtSpeed(s.ulWeightedAvgBps), `P50: ${fmtSpeed(s.ulP50Bps)} · P90: ${fmtSpeed(s.ulP90Bps)} · 峰值: ${fmtSpeed(s.ulPeakBps)}`],
+    ['下载成功率', s.dlSuccessRate != null ? s.dlSuccessRate + '%' : '—', `下载样本: ${s.dlCount || 0} · 刷新直链: ${s.totalLinkRefreshes || 0}`],
+    ['上传成功率 / 秒传率', s.ulSuccessRate != null ? s.ulSuccessRate + '%' : '—', `上传样本: ${s.ulCount || 0} · 秒传: ${s.rapidUploadCount || 0} (${s.rapidUploadRate != null ? s.rapidUploadRate + '%' : '—'})`],
+    ['平均哈希耗时', fmtDuration(s.avgHashMs), `分片重试累计: ${s.totalRetries || 0}`],
+    ['脱敏总传输量', fmtBytes(s.totalTransferredBytes), `总样本: ${s.totalSamples || 0} · 近 ${d.days || 7} 天`],
+  ];
+  const grid = $('ts-kpi-grid'); clear(grid);
+  for (const [label, val, sub] of kpis) {
+    grid.appendChild(el('div', { class: 'kpi' }, [
+      el('div', { class: 'kpi-label', text: label }),
+      el('div', { class: 'kpi-val', text: val }),
+      el('div', { class: 'kpi-sub', text: sub }),
+    ]));
+  }
+
+  renderSpeedTrendChart($('ts-trend-chart'), d.dailyTrend);
+
+  const pct = (done, total) => total ? (Math.round((done / total) * 1000) / 10) + '%' : '—';
+  const kindBadge = (k) => el('span', { class: 'badge ' + (k === 'download' ? 'badge-sec' : 'badge-resolved'), text: k === 'download' ? '下载' : '上传' });
+
+  renderSimpleTable(
+    $('ts-bucket-box'),
+    '暂无分桶数据',
+    ['方向', '文件大小区间', '样本', '成功率', '加权均速', '平均哈希'],
+    (d.bySizeBucket || []).map((r) => [
+      kindBadge(r.kind),
+      el('span', { class: 'mono', text: r.sizeBucket }),
+      r.count,
+      pct(r.doneCount, r.count),
+      fmtSpeed(r.weightedAvgBps),
+      fmtDuration(r.avgHashMs),
+    ])
+  );
+
+  renderSimpleTable(
+    $('ts-strategy-box'),
+    '暂无策略数据',
+    ['方向', '策略', '样本', '成功率', '加权均速', '峰值', '均重试'],
+    (d.byStrategy || []).map((r) => [
+      kindBadge(r.kind),
+      el('span', { class: 'mono', text: r.strategy }),
+      r.count,
+      pct(r.doneCount, r.count),
+      fmtSpeed(r.weightedAvgBps),
+      fmtSpeed(r.peakBps),
+      r.avgRetries ?? 0,
+    ])
+  );
+
+  renderSimpleTable(
+    $('ts-parallel-box'),
+    '暂无并发与分片数据',
+    ['方向', '并发', '分片大小', '样本', '成功率', '加权均速', '均重试'],
+    (d.byParallel || []).map((r) => [
+      kindBadge(r.kind),
+      String(r.parallel),
+      r.chunkSize ? fmtBytes(r.chunkSize) : '—',
+      r.count,
+      pct(r.doneCount, r.count),
+      fmtSpeed(r.weightedAvgBps),
+      r.avgRetries ?? 0,
+    ])
+  );
+
+  renderSimpleTable(
+    $('ts-os-box'),
+    '暂无平台对比数据',
+    ['平台', '方向', '样本', '成功率', '加权均速', '峰值', '均重试'],
+    (d.byOs || []).map((r) => [
+      el('span', { class: 'mono', text: r.label }),
+      kindBadge(r.kind),
+      r.count,
+      pct(r.doneCount, r.count),
+      fmtSpeed(r.weightedAvgBps),
+      fmtSpeed(r.peakBps),
+      r.avgRetries ?? 0,
+    ])
+  );
+
+  renderSimpleTable(
+    $('ts-errors-box'),
+    '近期间无传输错误样本',
+    ['方向', '错误码', '阶段', 'HTTP', '次数', '最近发生'],
+    (d.topErrors || []).map((r) => [
+      kindBadge(r.kind),
+      el('span', { class: 'badge badge-err mono', text: r.code }),
+      el('span', { class: 'mono', text: r.stage }),
+      r.httpStatus ? String(r.httpStatus) : '—',
+      r.hits,
+      fmtTime(r.lastSeen),
+    ])
+  );
+
+  renderSimpleTable(
+    $('ts-recent-box'),
+    '暂无传输样本',
+    ['时间', '方向/状态', '大小', '耗时', '均速/峰值', '策略/并发', '版本/系统'],
+    (d.recentSamples || []).map((r) => {
+      const outcomeCls = r.outcome === 'done' ? 'badge-resolved' : (r.outcome === 'error' ? 'badge-err' : '');
+      const tag = r.rapid_upload ? '秒传' : (r.outcome === 'done' ? '完成' : (r.outcome === 'error' ? (r.error_code || '失败') : '取消'));
+      const flags = [r.strategy, `p=${r.parallel}`];
+      if (r.part_retries) flags.push(`retry:${r.part_retries}`);
+      if (r.link_refreshes) flags.push(`ref:${r.link_refreshes}`);
+      if (r.resumed) flags.push('续传');
+      if (r.rate_limited) flags.push('限速');
+      return [
+        fmtTime(r.received_at),
+        el('span', null, [kindBadge(r.kind), ' ', el('span', { class: 'badge ' + outcomeCls, text: tag })]),
+        fmtBytes(r.size_bytes),
+        fmtDuration(r.duration_ms),
+        `${fmtSpeed(r.avg_bps)} / ${fmtSpeed(r.peak_bps)}`,
+        el('span', { class: 'mono', text: flags.join(' · ') }),
+        el('span', { class: 'mono', text: `${r.app_version} (${r.os}/${r.arch})` }),
+      ];
+    })
+  );
+}
+
+function renderStructuredLogViewer(container, logs) {
+  clear(container);
+  if (!Array.isArray(logs) || !logs.length) {
+    container.appendChild(el('div', { class: 'empty', text: '日志为空' }));
+    return;
+  }
+  let levelFilter = 'all';
+  let query = '';
+
+  const counts = { all: logs.length, error: 0, warn: 0, info: 0 };
+  for (const l of logs) {
+    if (l.level === 'error') counts.error++;
+    else if (l.level === 'warn') counts.warn++;
+    else counts.info++;
+  }
+
+  const listEl = el('div', { class: 'log-list' });
+  const renderRows = () => {
+    clear(listEl);
+    const q = query.trim().toLowerCase();
+    const filtered = logs.filter((l) => {
+      if (levelFilter !== 'all' && (l.level || 'info') !== levelFilter) return false;
+      if (q) {
+        const hay = `${l.scope || ''} ${l.code || ''} ${l.message || ''} ${l.httpStatus || ''} ${l.bizCode || ''} ${l.meta ? JSON.stringify(l.meta) : ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (!filtered.length) {
+      listEl.appendChild(el('div', { class: 'empty', text: '无匹配日志条目' }));
+      return;
+    }
+    for (const l of filtered) {
+      const lvl = ['error', 'warn', 'info'].includes(l.level) ? l.level : 'info';
+      const headParts = [
+        el('span', { text: fmtTime(l.ts) }),
+        el('span', { class: 'badge ' + (lvl === 'error' ? 'badge-err' : (lvl === 'warn' ? 'badge-open' : 'badge-sec')), text: lvl.toUpperCase() }),
+        el('span', { text: '[' + (l.scope || 'app') + ']' }),
+      ];
+      if (l.code) headParts.push(el('span', { class: 'badge', text: l.code }));
+      if (l.httpStatus) headParts.push(el('span', { class: 'badge badge-err', text: 'HTTP ' + l.httpStatus }));
+      if (l.bizCode != null) headParts.push(el('span', { class: 'badge', text: 'biz:' + l.bizCode }));
+      if (l.durationMs != null) headParts.push(el('span', { text: fmtDuration(l.durationMs) }));
+      if (l.count > 1) headParts.push(el('span', { class: 'badge badge-open', text: '×' + l.count }));
+      const rowKids = [
+        el('div', { class: 'log-row-head' }, headParts),
+        el('div', { class: 'log-row-msg', text: l.message || '' }),
+      ];
+      if (l.meta) {
+        rowKids.push(el('div', { class: 'log-row-meta', text: 'meta: ' + JSON.stringify(l.meta) }));
+      }
+      listEl.appendChild(el('div', { class: 'log-row log-row-' + lvl }, rowKids));
+    }
+  };
+
+  const chips = [
+    ['all', `全部 (${counts.all})`],
+    ['error', `错误 (${counts.error})`],
+    ['warn', `警告 (${counts.warn})`],
+    ['info', `信息 (${counts.info})`],
+  ].map(([val, label]) => {
+    const b = el('button', { type: 'button', class: 'chip-btn' + (val === 'all' ? ' on' : ''), text: label });
+    b.addEventListener('click', () => {
+      levelFilter = val;
+      chips.forEach((c) => c.classList.remove('on'));
+      b.classList.add('on');
+      renderRows();
+    });
+    return b;
+  });
+
+  const searchIn = el('input', { type: 'text', placeholder: '筛选关键字 / 错误码 / scope…' });
+  searchIn.addEventListener('input', () => { query = searchIn.value; renderRows(); });
+
+  const copyBtn = el('button', { type: 'button', class: 'btn btn-sm', text: '复制脱敏 JSON' });
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(logs, null, 2));
+      copyBtn.textContent = '已复制';
+      setTimeout(() => { copyBtn.textContent = '复制脱敏 JSON'; }, 1500);
+    } catch {
+      copyBtn.textContent = '复制失败';
+    }
+  });
+
+  container.appendChild(el('div', { class: 'log-viewer' }, [
+    el('div', { class: 'log-toolbar' }, [...chips, searchIn, copyBtn]),
+    listEl,
+  ]));
+  renderRows();
+}
+
+const FB_STATUS_LABEL = {
+  open: '待处理',
+  in_progress: '处理中',
+  resolved: '已解决',
+  archived: '已归档',
+};
+const FB_STATUS_CLASS = {
+  open: 'badge badge-open',
+  in_progress: 'badge badge-progress',
+  resolved: 'badge badge-resolved',
+  archived: 'badge',
+};
+
+async function loadFeedback() {
+  const st = $('fb-filter').value;
+  const d = await api('/api/admin/feedback' + (st ? '?status=' + encodeURIComponent(st) : ''));
+  const list = $('fb-list'); clear(list);
+  if (!d.items || !d.items.length) {
+    list.appendChild(el('div', { class: 'empty', text: '暂无匹配的用户反馈' }));
+    return;
+  }
+  for (const item of d.items) {
+    const card = el('div', { class: 'fb-card' });
+    const badgeCls = FB_STATUS_CLASS[item.status] || 'badge';
+    const statusLabel = FB_STATUS_LABEL[item.status] || item.status;
+    const msgs = Array.isArray(item.messages) ? item.messages : [];
+    const hasUserFollowup = msgs.length > 0 && item.last_sender === 'user';
+
+    const statusSel = el('select', { style: 'width:auto;padding:4px 8px;font-size:12px' }, [
+      el('option', { value: 'open', text: '待处理' }),
+      el('option', { value: 'in_progress', text: '处理中' }),
+      el('option', { value: 'resolved', text: '已解决' }),
+      el('option', { value: 'archived', text: '已归档' }),
+    ]);
+    statusSel.value = item.status || 'open';
+    statusSel.addEventListener('change', async () => {
+      await api('/api/admin/feedback/' + item.id, { method: 'PATCH', json: { status: statusSel.value } });
+      loadFeedback();
+    });
+
+    const leftMeta = [
+      el('span', { class: badgeCls, text: statusLabel }),
+      el('span', { class: 'badge', text: item.category }),
+      item.has_client_token
+        ? el('span', { class: 'badge badge-sec', text: '支持应用内双向回复' })
+        : el('span', { class: 'badge', text: '旧版匿名反馈' }),
+    ];
+    if (hasUserFollowup) {
+      leftMeta.push(el('span', { class: 'badge badge-followup', text: '用户有新追问' }));
+    }
+    leftMeta.push(el('span', {
+      class: 'mono',
+      style: 'color:var(--muted)',
+      text: `#${item.id} · v${item.app_version} · ${item.os}/${item.arch} · ${fmtTime(item.created_at)}`
+    }));
+
+    const head = el('div', { class: 'fb-head' }, [
+      el('div', { class: 'row-flex' }, leftMeta),
+      el('div', { class: 'row-flex' }, [
+        statusSel,
+        el('button', {
+          class: 'btn btn-sm btn-danger',
+          text: '删除',
+          onclick: async () => {
+            if (!confirm('确认删除反馈 #' + item.id + '？')) return;
+            await api('/api/admin/feedback/' + item.id, { method: 'DELETE' });
+            loadFeedback();
+          }
+        }),
+      ]),
+    ]);
+    card.appendChild(head);
+    card.appendChild(el('div', { class: 'fb-msg', text: item.message }));
+    if (item.contact) {
+      card.appendChild(el('div', { style: 'font-size:12px;color:var(--muted)', text: '联系方式：' + item.contact }));
+    }
+    if (item.has_logs) {
+      const logHost = el('div', { class: 'empty', text: '展开后按需加载脱敏日志…' });
+      const sumText = `查看附带的脱敏运行日志（共 ${item.log_count || 0} 条${item.error_log_count ? `，含 ${item.error_log_count} 条错误` : ''}）`;
+      const details = el('details', { style: 'margin-top:8px' }, [
+        el('summary', { style: 'cursor:pointer;color:#60a5fa;font-size:12px', text: sumText }),
+        logHost,
+      ]);
+      let loadedLogs = false;
+      details.addEventListener('toggle', async () => {
+        if (!details.open || loadedLogs) return;
+        loadedLogs = true;
+        logHost.textContent = '加载日志中…';
+        try {
+          const res = await api('/api/admin/feedback/' + item.id + '/logs');
+          renderStructuredLogViewer(logHost, res.logs || []);
+        } catch (err) {
+          loadedLogs = false;
+          clear(logHost);
+          logHost.appendChild(el('div', { class: 'msg-err', text: '加载日志失败：' + (err.message || err) }));
+        }
+      });
+      card.appendChild(details);
+    }
+
+    if (msgs.length > 0) {
+      const thread = el('div', { class: 'fb-thread' });
+      for (const m of msgs) {
+        const isAdmin = m.sender === 'admin';
+        thread.appendChild(el('div', { class: 'fb-bubble ' + (isAdmin ? 'fb-bubble-admin' : 'fb-bubble-user') }, [
+          el('div', { class: 'fb-bubble-meta' }, [
+            el('strong', { text: isAdmin ? '作者回复' : '用户追问' }),
+            el('span', { text: fmtTime(m.createdAt) }),
+          ]),
+          el('div', { class: 'fb-bubble-body', text: m.message }),
+        ]));
+      }
+      card.appendChild(thread);
+    } else if (item.admin_note) {
+      card.appendChild(el('div', { class: 'fb-thread' }, [
+        el('div', { class: 'fb-bubble fb-bubble-admin' }, [
+          el('div', { class: 'fb-bubble-meta' }, [el('strong', { text: '作者备注' })]),
+          el('div', { class: 'fb-bubble-body', text: item.admin_note }),
+        ]),
+      ]));
+    }
+
+    // 管理员快捷回复表单
+    const replyInput = el('textarea', {
+      placeholder: item.has_client_token
+        ? '输入回复内容（用户将在客户端「意见反馈 → 我的反馈历史」看到，Ctrl/⌘+Enter 发送）…'
+        : '输入回复/备注（旧版 v1.0.0 反馈未绑定本地凭证，仅保存在后台记录）…'
+    });
+    const nextStatusSel = el('select', { style: 'width:auto;padding:5px 8px;font-size:12px' }, [
+      el('option', { value: '', text: '回复后保持当前状态' }),
+      el('option', { value: 'in_progress', text: '回复并设为：处理中' }),
+      el('option', { value: 'resolved', text: '回复并设为：已解决' }),
+      el('option', { value: 'open', text: '回复并设为：待处理' }),
+    ]);
+    const sendBtn = el('button', { class: 'btn btn-sm btn-primary', type: 'button', text: '发送回复' });
+    const statusHint = el('span', { style: 'font-size:12px;color:var(--muted)' });
+
+    const doSendReply = async () => {
+      const text = replyInput.value.trim();
+      if (!text) {
+        statusHint.textContent = '请输入回复内容';
+        statusHint.style.color = '#fca5a5';
+        return;
+      }
+      sendBtn.disabled = true;
+      statusHint.textContent = '发送中…';
+      statusHint.style.color = 'var(--muted)';
+      try {
+        const payload = { message: text };
+        if (nextStatusSel.value) payload.status = nextStatusSel.value;
+        await api('/api/admin/feedback/' + item.id + '/reply', { method: 'POST', json: payload });
+        await loadFeedback();
+      } catch (err) {
+        statusHint.textContent = err.message || '发送失败';
+        statusHint.style.color = '#fca5a5';
+        sendBtn.disabled = false;
+      }
+    };
+    sendBtn.addEventListener('click', doSendReply);
+    replyInput.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        doSendReply();
+      }
+    });
+
+    card.appendChild(el('div', { class: 'fb-reply-form' }, [
+      replyInput,
+      el('div', { class: 'fb-reply-bar' }, [
+        el('div', { class: 'row-flex' }, [nextStatusSel, statusHint]),
+        sendBtn,
+      ]),
+    ]));
+
+    list.appendChild(card);
+  }
+}
+
+async function loadReleases() {
+  const d = await api('/api/admin/releases');
+  const list = $('rel-list'); clear(list);
+  const rels = d.releases || [];
+  if (rels.length) {
+    const latest = rels[0];
+    if (!$('rel-ver').value) {
+      $('rel-ver').value = latest.version || '';
+      $('rel-chan').value = latest.channel || 'beta';
+      $('rel-date').value = latest.release_date || '';
+      $('rel-changelog').value = latest.changelog || '';
+      $('rel-notice').value = latest.notice || '';
+    }
+    const tbl = el('table');
+    tbl.appendChild(el('thead', null, el('tr', null, [
+      el('th', { text: '版本' }), el('th', { text: '日期 / 渠道' }), el('th', { text: '公告 / 变更' }), el('th', { text: '直链资产' }), el('th', { text: '操作' })
+    ])));
+    const tb = el('tbody');
+    for (const r of rels) {
+      let assets = {};
+      try { assets = JSON.parse(r.assets_json || '{}') || {}; } catch {}
+      const assetText = Object.entries(assets).map(([k, v]) => `${k}: ${v.filename} (${fmtBytes(v.size)})`).join('\n') || '（尚未上传直链包）';
+      tb.appendChild(el('tr', null, [
+        el('td', null, [
+          el('span', { class: 'mono', text: r.version }),
+          r.is_latest ? el('span', { class: 'badge badge-resolved', style: 'margin-left:6px', text: 'latest' }) : null,
+        ]),
+        el('td', { text: `${r.release_date} · ${r.channel}` }),
+        el('td', { style: 'white-space:pre-wrap;max-width:340px', text: (r.notice ? '[公告] ' + r.notice + '\n' : '') + (r.changelog || '') }),
+        el('td', { class: 'mono', style: 'white-space:pre-wrap', text: assetText }),
+        el('td', null, el('button', {
+          class: 'btn btn-sm',
+          text: '编辑',
+          onclick: () => {
+            $('rel-ver').value = r.version;
+            $('rel-chan').value = r.channel;
+            $('rel-date').value = r.release_date;
+            $('rel-changelog').value = r.changelog || '';
+            $('rel-notice').value = r.notice || '';
+          }
+        })),
+      ]));
+    }
+    tbl.appendChild(tb);
+    list.appendChild(tbl);
+  } else {
+    list.appendChild(el('div', { class: 'empty', text: '尚未发布任何版本' }));
+  }
+
+  const fl = $('file-list'); clear(fl);
+  if (!d.files || !d.files.length) {
+    fl.appendChild(el('div', { class: 'empty', text: '暂未上传任何直链安装包' }));
+  } else {
+    const tbl = el('table');
+    tbl.appendChild(el('thead', null, el('tr', null, [
+      el('th', { text: '文件名' }), el('th', { text: '大小' }), el('th', { text: '直链地址' })
+    ])));
+    const tb = el('tbody');
+    for (const f of d.files) {
+      tb.appendChild(el('tr', null, [
+        el('td', { class: 'mono', text: f.filename }),
+        el('td', { text: fmtBytes(f.size) }),
+        el('td', { class: 'mono', text: f.url }),
+      ]));
+    }
+    tbl.appendChild(tb);
+    fl.appendChild(tbl);
+  }
+}
+
+$('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('login-err').classList.add('hidden');
+  try {
+    await api('/api/admin/login', {
+      method: 'POST',
+      json: { username: $('f-user').value.trim(), password: $('f-pass').value }
+    });
+    $('f-pass').value = '';
+    await boot();
+  } catch (err) {
+    $('login-err').textContent = err.message;
+    $('login-err').classList.remove('hidden');
+  }
+});
+
+$('btn-logout').addEventListener('click', async () => {
+  await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+  await boot();
+});
+$('btn-refresh').addEventListener('click', () => refreshCurrent());
+$('fb-filter').addEventListener('change', () => loadFeedback());
+['ts-days', 'ts-ver', 'ts-os', 'ts-no-throttle'].forEach((id) => {
+  $(id).addEventListener('change', () => loadTransferStats().catch((err) => showAppError(err?.message || String(err))));
+});
+document.querySelectorAll('#tabs .tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+$('rel-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('rel-msg'); msg.className = 'msg-ok'; msg.textContent = '保存中…';
+  try {
+    await api('/api/admin/releases', {
+      method: 'POST',
+      json: {
+        version: $('rel-ver').value.trim(),
+        channel: $('rel-chan').value,
+        releaseDate: $('rel-date').value.trim() || new Date().toISOString().slice(0, 10),
+        changelog: $('rel-changelog').value,
+        notice: $('rel-notice').value.trim() || null,
+        isLatest: true,
+      }
+    });
+    msg.textContent = '已保存并签名发布为最新版本';
+    await loadReleases();
+  } catch (err) {
+    msg.className = 'msg-err';
+    msg.textContent = err.message;
+  }
+});
+
+$('up-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const file = $('up-file').files[0];
+  if (!file) return;
+  const msg = $('up-msg'); msg.className = 'msg-ok'; msg.textContent = '正在上传并计算 SHA-256…';
+  $('up-btn').disabled = true;
+  try {
+    const qs = new URLSearchParams({
+      filename: file.name,
+      assetKey: $('up-key').value,
+      version: $('up-ver').value.trim(),
+    });
+    const res = await api('/api/admin/releases/upload?' + qs.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file,
+    });
+    msg.textContent = `上传成功：${res.filename} · SHA-256: ${res.sha256.slice(0, 16)}…`;
+    $('up-file').value = '';
+    await loadReleases();
+  } catch (err) {
+    msg.className = 'msg-err';
+    msg.textContent = err.message;
+  } finally {
+    $('up-btn').disabled = false;
+  }
+});
+
+async function boot() {
+  try {
+    const me = await fetch('/api/admin/me', { credentials: 'same-origin' }).then((r) => r.json());
+    if (!me.authenticated) {
+      $('login-sub').textContent = `节点：${me.serverRegion || 'Overseas'} · X25519 + Ed25519`;
+      $('login-view').classList.remove('hidden');
+      $('app-view').classList.add('hidden');
+      return;
+    }
+    $('hdr-meta').textContent = `${me.publicBaseUrl} · 区域: ${me.serverRegion} · X25519+AES-256-GCM & Ed25519 已启用`;
+    $('login-view').classList.add('hidden');
+    $('app-view').classList.remove('hidden');
+    await refreshCurrent();
+  } catch (err) {
+    $('login-view').classList.remove('hidden');
+    $('login-err').textContent = '服务连接异常：' + err.message;
+    $('login-err').classList.remove('hidden');
+  }
+}
+boot();
+</script>
+</body>
+</html>

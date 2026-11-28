@@ -1,0 +1,103 @@
+name: Build macOS 10.13 compatible app (Electron 26 + Rust bridge)
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: '目标架构'
+        required: true
+        default: 'x64'
+        type: choice
+        options: [x64, arm64]
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-13          # Intel runner，产物 x86_64，可跑在 10.13
+            rust_target: x86_64-apple-darwin
+          - arch: arm64
+            runner: macos-14          # Apple Silicon runner
+            rust_target: aarch64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build headless bridge (MACOSX_DEPLOYMENT_TARGET=10.13)
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '10.13'
+        run: |
+          cargo build --release -p quark-bridge --target ${{ matrix.rust_target }} --locked
+          mkdir -p electron/bin
+          cp target/${{ matrix.rust_target }}/release/quark-bridge electron/bin/quark-bridge
+          chmod +x electron/bin/quark-bridge
+          file electron/bin/quark-bridge
+          otool -l electron/bin/quark-bridge | grep -A2 -E 'LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX' | grep -iE 'minos|version' || true
+
+      - name: Install Electron 26 + packager
+        working-directory: electron
+        run: npm install --no-audit --no-fund
+
+      - name: Package .app
+        working-directory: electron
+        run: |
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            npm run pack:mac-arm64
+          else
+            npm run pack:mac
+          fi
+
+      - name: Verify + zip + ad-hoc sign
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          APP_DIR="dist-electron/夸克网盘极简版-darwin-$ARCH/夸克网盘极简版.app"
+          test -d "$APP_DIR"
+          BIN="$APP_DIR/Contents/MacOS/夸克网盘极简版"
+          EXPECTED=$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)
+          test "$(lipo -archs "$BIN" | tr -d ' ')" = "$EXPECTED"
+          test -x "$APP_DIR/Contents/Resources/quark-bridge"
+          codesign --force --deep --sign - "$APP_DIR"
+          codesign --verify --deep --strict "$APP_DIR"
+          VERSION=$(node -p "require('./electron/package.json').version")
+          ditto -c -k --keepParent "dist-electron/夸克网盘极简版-darwin-$ARCH" "dist-electron/QuarkDriveLite-$VERSION-macOS-$ARCH.zip"
+          (cd dist-electron && shasum -a 256 QuarkDriveLite-$VERSION-macOS-$ARCH.zip > SHA256SUMS-macOS-$ARCH.txt)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quark-drive-lite-macos-${{ matrix.arch }}-1013
+          path: |
+            dist-electron/*.zip
+            dist-electron/SHA256SUMS-*.txt
+          if-no-files-found: error
+
+      - name: Attach to release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-electron/*.zip
+            dist-electron/SHA256SUMS-*.txt

@@ -1,0 +1,18 @@
+{
+  "name": "quark-drive-lite-electron",
+  "version": "1.2.0",
+  "description": "夸克网盘极简版 - Electron 26 外壳（macOS 10.13 兼容）",
+  "main": "main.js",
+  "private": true,
+  "author": "quark-drive-lite contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "pack:mac": "electron-packager . \"夸克网盘极简版\" --platform=darwin --arch=x64 --electron-version=26.6.10 --icon=icons/icon.icns --out=../dist-electron --overwrite --extra-resource=./bin/quark-bridge",
+    "pack:mac-arm64": "electron-packager . \"夸克网盘极简版\" --platform=darwin --arch=arm64 --electron-version=26.6.10 --icon=icons/icon.icns --out=../dist-electron --overwrite --extra-resource=./bin/quark-bridge"
+  },
+  "devDependencies": {
+    "electron": "26.6.10",
+    "electron-packager": "17.1.2"
+  }
+}
