@@ -316,6 +316,11 @@ fn build_state() -> Result<State> {
     let profile_lock = opts.open(profile.join("app.lock")).map_err(shell_error)?;
     fs2::FileExt::try_lock_exclusive(&profile_lock)
         .map_err(|_| Error::new("CONFLICT", "此资料目录已有客户端正在运行"))?;
+    // 写入当前 PID，供 Electron 启动时判断锁是否为本次会话残留（进程已死则清理）
+    {
+        let pid = std::process::id();
+        let _ = std::fs::write(profile.join("app.lock.pid"), pid.to_string());
+    }
 
     let core = Core::open(profile.clone())?;
     let transfers = TransferManager::open(core.clone())?;

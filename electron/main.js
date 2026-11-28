@@ -313,14 +313,21 @@ function startBridge() {
     }
   });
 
-  // 等 bridge 初始化完成再显示主窗口：探测 app.info
+  // 等 bridge 初始化完成再显示主窗口：探测 app.info（最多重试 ~6 秒，避免无限卡住导致只有菜单栏）
   return new Promise((resolve) => {
+    let tries = 0;
     const tryReady = async () => {
+      if (app.isQuitting) { resolve(false); return; }
       try {
         await bridgeCall('app.info');
         bridgeReady = true;
         resolve(true);
       } catch (_) {
+        if (++tries >= 30) {
+          console.error('[main] bridge not ready after 30 tries, giving up');
+          resolve(false);
+          return;
+        }
         setTimeout(tryReady, 200);
       }
     };
@@ -376,20 +383,77 @@ function normalizeError(err) {
 
 // ---- 应用生命周期 ----
 app.whenReady().then(async () => {
+  // 若上次异常退出留下陈旧的 app.lock 占用（残留 bridge 进程），先清理。
+  clearStaleLock();
   // CSP 中 connect-src 只允许 ipc:/ipc.localhost；file:// 加载不触发网络请求
-  await startBridge();
+  const ok = await startBridge();
   createWindow();
+  if (!ok) {
+    // 内核没起来也要显示窗口，让用户看到错误而不是只有菜单栏
+    mainWindow.webContents.once('did-finish-load', () => {
+      mainWindow.webContents.insertCSS('body::before{content:"内核启动失败，请完全退出应用后重试，或联系支持";display:block;padding:16px;background:#ffe6e6;color:#900;font:16px sans-serif;z-index:99999;position:fixed;top:0;left:0;right:0}');
+    });
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
-app.on('before-quit', async () => {
+/** 清理上一次异常退出遗留的 bridge 进程和 app.lock：
+ *  bridge 持有锁时会把自身 PID 写入 app.lock.pid。启动时若发现该 PID 对应的进程
+ *  仍存活，判定为上次残留的孤儿 bridge（本应用绝不允许两个实例同时运行），直接
+ *  kill 掉并清理锁文件；若进程已死则只需清理陈旧的锁标记。 */
+function clearStaleLock() {
+  try {
+    const profile = app.getPath('userData');
+    const pidFile = path.join(profile, 'app.lock.pid');
+    if (!fs.existsSync(pidFile)) return;
+    const pid = parseInt(fs.readFileSync(pidFile, 'utf8').trim(), 10);
+    if (!pid || pid === process.pid) return;
+    // 上次残留的 bridge 若还活着，先杀掉，释放文件锁
+    try {
+      process.kill(pid, 'SIGTERM');
+      console.log('[main] killed stale bridge pid=' + pid);
+    } catch (_) {
+      // ESRCH：进程已不存在，属正常情况
+    }
+    // 给内核一点时间释放锁（同步等待最多 ~300ms）
+    const waitUntil = Date.now() + 300;
+    while (Date.now() < waitUntil) {
+      let alive = false;
+      try { process.kill(pid, 0); alive = true; } catch (_) {}
+      if (!alive) break;
+      // 忙等一小会儿；Node 单线程下用 Atomics.wait 避免占用事件循环
+      try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30); } catch (_) {}
+    }
+    // 无论进程是否已退出，都清理锁标记文件；flock 会随进程退出自动释放
+    try { fs.unlinkSync(pidFile); } catch (_) {}
+  } catch (e) {
+    console.error('[main] clearStaleLock error', e);
+  }
+}
+
+app.on('before-quit', () => {
   app.isQuitting = true;
+  // 同步通知 bridge 退出（不再用 unref 的延迟定时器，避免主进程先退出导致 bridge 变孤儿持有锁）
   if (bridge && bridge.stdin && !bridge.stdin.destroyed) {
-    bridge.stdin.write(JSON.stringify({ id: nextCallId++, method: 'app.quit', params: {} }) + '\n');
-    setTimeout(() => { try { bridge.kill(); } catch (_) {} }, 1500).unref();
+    try {
+      bridge.stdin.write(JSON.stringify({ id: nextCallId++, method: 'app.quit', params: {} }) + '\n');
+    } catch (_) {}
+  }
+  // 兜底：给 bridge 一点时间优雅退出，然后强制 kill（此定时器在主进程退出前会执行）
+  if (bridge && !bridge.killed) {
+    const b = bridge;
+    const t = setTimeout(() => { try { b.kill(); } catch (_) {} }, 800);
+    // 不 unref：让主进程至少存活到 bridge 被杀死
+  }
+});
+
+app.on('will-quit', () => {
+  // 最后一道保险：任何情况下退出都强杀 bridge
+  if (bridge && !bridge.killed) {
+    try { bridge.kill(); } catch (_) {}
   }
 });
 
